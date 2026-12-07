@@ -44,7 +44,7 @@
 
 ## POST `api/recipes.php`
 
-Создает рецепт. Тело — JSON-объект, заголовок `Content-Type: application/json`.
+Создает рецепт для пользователя из серверной сессии. Передайте JSON-объект с `Content-Type: application/json` и заголовок `X-CSRF-Token` с текущим токеном из `GET api/session.php`. Поле `user_id` из тела запроса не используется.
 
 ```json
 {
@@ -70,18 +70,22 @@
 | --- | --- | --- |
 | 201 | рецепт сохранен | сохраненный рецепт; заголовок `Location: recipes.php?id=N` |
 | 400 | тело не является JSON-объектом | `{"error": "..."}` |
+| 401 | пользователь не вошел | `{"error": "Сначала войдите в аккаунт"}` |
+| 403 | токен отсутствует или неверен | `{"error": "Обновите страницу и повторите действие"}` |
 | 415 | `Content-Type` не `application/json` | `{"error": "..."}` |
 | 422 | данные не прошли проверку | `{"error": "Проверьте данные рецепта", "errors": {"time": "От 5 до 600 минут, шаг 5"}}` |
-| 500 | ошибка базы или PHP | `{"error": "Ошибка на сервере. Попробуйте позже"}`; при `debug: true` в `config/config.php` — еще поле `debug` |
+| 500 | ошибка базы или PHP | `{"error": "Ошибка на сервере. Попробуйте позже"}` |
 
 ## Как проверить без формы
 
-Запрос из DevTools → Console на открытой странице проекта обходит проверку в браузере и показывает, что сервер проверяет данные сам:
+После входа откройте DevTools → Console на странице проекта. Прямой вызов с неверным временем позволяет проверить серверную валидацию.
 
 ```js
+const sessionResponse = await fetch('api/session.php');
+const { csrfToken } = await sessionResponse.json();
 const response = await fetch('api/recipes.php', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
   body: JSON.stringify({ title: '   ', category: 'nope', time: 7, difficulty: 'easy', ingredients: ['один'] }),
 });
 console.log(response.status, await response.json()); // 422 и ошибки по полям
@@ -89,6 +93,5 @@ console.log(response.status, await response.json()); // 422 и ошибки по
 
 ## Что пока не реализовано
 
-- Вход и регистрация: формы в окне «Войти» по-прежнему проверяются только в браузере и на сервер не отправляются. Пароли, хеширование и сессии — следующий этап.
 - Загрузка фото рецепта на сервер.
 - Изменение и удаление рецептов (`PUT`/`PATCH`/`DELETE`).
