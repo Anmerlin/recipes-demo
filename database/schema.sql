@@ -17,6 +17,17 @@ USE recipes_demo;
 -- Сначала удаляем таблицу, которая ссылается на другую (recipes → categories).
 DROP TABLE IF EXISTS recipes;
 DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  login VARCHAR(32) NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id), UNIQUE KEY uq_users_login (login), UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Категории: справочник. Раньше эти данные лежали в data/categories.json.
 CREATE TABLE categories (
@@ -34,6 +45,7 @@ CREATE TABLE categories (
 CREATE TABLE recipes (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   category_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NULL,
   title VARCHAR(80) NOT NULL,
   cooking_time SMALLINT UNSIGNED NOT NULL,             -- минуты
   difficulty ENUM('easy', 'medium', 'hard') NOT NULL,
@@ -43,6 +55,7 @@ CREATE TABLE recipes (
   KEY idx_recipes_category (category_id),
   -- Внешний ключ: нельзя сохранить рецепт с несуществующей категорией
   -- и нельзя удалить категорию, в которой есть рецепты.
+  CONSTRAINT fk_recipes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
   CONSTRAINT fk_recipes_category
     FOREIGN KEY (category_id) REFERENCES categories (id)
     ON UPDATE CASCADE

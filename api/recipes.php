@@ -9,15 +9,21 @@ declare(strict_types=1);
   GET  api/recipes.php?category=simple    → 200, рецепты одной категории
   GET  api/recipes.php?id=5               → 200, один рецепт или 404
   POST api/recipes.php (JSON-объект)      → 201 и сохраненный рецепт
+                                          → 401 без входа, 403 без верного CSRF-токена
                                           → 422 и ошибки по полям, если данные не прошли проверку
 
   Описание всех адресов API — в docs/api.md.
 */
 
-require __DIR__ . '/../server/json.php';
+require __DIR__ . '/../server/auth.php';
 require __DIR__ . '/../server/recipes.php';
 
 $method = require_method(['GET', 'POST']);
+// Чтение публично. Для записи сначала проверяем сессию и CSRF.
+if ($method === 'POST') {
+    $user = require_user();
+    require_csrf();
+}
 $pdo = db();
 
 if ($method === 'GET' && isset($_GET['id'])) {
@@ -53,7 +59,8 @@ if ($errors !== []) {
     send_error(422, 'Проверьте данные рецепта', $errors);
 }
 
-$id = insert_recipe($pdo, $recipe);
+// Автор берется из серверной сессии. Поле user_id из тела запроса игнорируем.
+$id = insert_recipe($pdo, $recipe, $user['id']);
 
 // 201 Created + Location: где теперь «живет» новая запись.
 header('Location: recipes.php?id=' . $id);

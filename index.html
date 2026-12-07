@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recipes — рецепты для домашней кухни</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/auth-session.css">
     <script src="scripts/script.js" defer></script>
     <noscript>
       <style>
@@ -39,6 +40,10 @@
           </span>
           Войти
         </button>
+        <div class="site-header__account" data-auth-account hidden>
+          <span class="site-header__account-name" data-auth-name></span>
+          <button class="site-header__login site-header__logout" type="button" data-logout>Выйти</button>
+        </div>
       </div>
     </header>
 
@@ -48,6 +53,7 @@
           <div class="hero__content">
             <h1 class="hero__title" id="hero-title">Готовь и делись рецептами</h1>
             <p class="hero__lead">Никаких кулинарных книг и блокнотов! Храни все любимые рецепты в одном месте.</p>
+            <p class="auth-summary" data-auth-status role="status">Проверяем вход…</p>
             <div class="hero__actions">
               <a class="button button--add" href="#add-recipe">Добавить рецепт</a>
               <button class="button button--outline" type="button" data-auth-open="login">Войти</button>
@@ -283,7 +289,7 @@
                 accept="image/png, image/jpeg, image/webp"
                 aria-describedby="recipe-photo-hint recipe-photo-error"
               >
-              <p class="form__hint" id="recipe-photo-hint">PNG, JPEG или WebP, до 2 МБ. Пока проверяется только в браузере: загрузка файлов на сервер — следующий этап.</p>
+              <p class="form__hint" id="recipe-photo-hint">PNG, JPEG или WebP, до 2 МБ. Пока проверяется только в браузере: загрузка файлов не входит в этот учебный пример.</p>
               <p class="form__error" id="recipe-photo-error" data-error></p>
             </div>
 
@@ -300,7 +306,7 @@
             <pre class="add-recipe__json"><code data-recipe-json></code></pre>
           </section>
 
-          <!-- Последние рецепты из базы: GET api/recipes.php, тот же приём с <template>, что у категорий. -->
+          <!-- Последние рецепты из базы: GET api/recipes.php, тот же прием с <template>, что у категорий. -->
           <section class="recent-recipes" aria-labelledby="recent-recipes-title">
             <h3 class="recent-recipes__title" id="recent-recipes-title">Новые рецепты</h3>
             <ul class="recent-recipes__list" data-recipes-list></ul>
@@ -351,7 +357,7 @@
         <section class="auth-dialog__panel" aria-labelledby="login-title" data-auth-panel="login">
           <h2 class="auth-dialog__title" id="login-title">Вход</h2>
 
-          <form class="form" action="/api/login" method="post" novalidate data-login-form>
+          <form class="form" action="api/login.php" method="post" novalidate data-login-form>
             <div class="form__field" data-field>
               <label class="form__label" for="login-name">Логин</label>
               <input
@@ -377,7 +383,7 @@
                 name="password"
                 autocomplete="current-password"
                 required
-                minlength="8"
+                minlength="12"
                 aria-describedby="login-password-error"
               >
               <p class="form__error" id="login-password-error" data-error></p>
@@ -401,7 +407,7 @@
         <section class="auth-dialog__panel" aria-labelledby="register-title" data-auth-panel="register" hidden>
           <h2 class="auth-dialog__title" id="register-title">Регистрация</h2>
 
-          <form class="form" action="/api/register" method="post" novalidate data-register-form>
+          <form class="form" action="api/register.php" method="post" novalidate data-register-form>
             <div class="form__field" data-field>
               <label class="form__label" for="register-name">Имя</label>
               <input
@@ -411,9 +417,9 @@
                 name="name"
                 autocomplete="name"
                 required
-                maxlength="50"
-                aria-describedby="register-name-error"
+                aria-describedby="register-name-hint register-name-error"
               >
+              <p class="form__hint" id="register-name-hint">От 2 до 80 символов</p>
               <p class="form__error" id="register-name-error" data-error></p>
             </div>
 
@@ -460,10 +466,10 @@
                   name="password"
                   autocomplete="new-password"
                   required
-                  minlength="8"
+                  minlength="12"
                   aria-describedby="register-password-hint register-password-error"
                 >
-                <p class="form__hint" id="register-password-hint">Минимум 8 символов</p>
+                <p class="form__hint" id="register-password-hint">Минимум 12 символов, максимум 72 байта UTF-8</p>
                 <p class="form__error" id="register-password-error" data-error></p>
               </div>
 

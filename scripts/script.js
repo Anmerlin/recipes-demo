@@ -1,7 +1,7 @@
 'use strict';
 
 /*
-  Скрипт подключён с defer: он выполняется после разбора HTML,
+  Скрипт подключен с defer: он выполняется после разбора HTML,
   поэтому все элементы страницы уже есть в DOM.
   Каждый блок сначала проверяет, что нужные элементы найдены (не null),
   и только потом назначает обработчики.
@@ -10,7 +10,7 @@
 /*
   Общая функция для эффектов прокрутки: ставит класс элементу,
   когда страница прокручена дальше порога, и снимает его обратно.
-  Порог передаётся функцией, чтобы при каждом событии брать актуальный размер
+  Порог передается функцией, чтобы при каждом событии брать актуальный размер
   (высота header и окна меняется при resize).
 */
 const toggleClassOnScroll = (element, className, getThreshold) => {
@@ -23,7 +23,7 @@ const toggleClassOnScroll = (element, className, getThreshold) => {
   update();
 };
 
-/* 1. Избранное: кнопка-переключатель и счётчик */
+/* 1. Избранное: кнопка-переключатель и счетчик */
 
 const favoriteButton = document.querySelector('[data-favorite-toggle]');
 const favoriteCount = document.querySelector('[data-favorite-count]');
@@ -33,7 +33,7 @@ if (favoriteButton && favoriteCount) {
   let isFavorite = favoriteButton.getAttribute('aria-pressed') === 'true';
   let count = Number(favoriteCount.textContent);
 
-  // Одна функция переносит состояние в DOM: класс, ARIA-атрибут и текст счётчика.
+  // Одна функция переносит состояние в DOM: класс, ARIA-атрибут и текст счетчика.
   const renderFavorite = () => {
     favoriteButton.classList.toggle('recipe-meta__favorite--active', isFavorite);
     favoriteButton.setAttribute('aria-pressed', String(isFavorite));
@@ -57,7 +57,7 @@ const tagsStatus = document.querySelector('[data-tags-status]');
 
 if (searchInput && tags.length > 0 && tagsStatus) {
   const filterTags = () => {
-    // trim() убирает случайные пробелы, toLowerCase() делает сравнение без учёта регистра.
+    // trim() убирает случайные пробелы, toLowerCase() делает сравнение без учета регистра.
     const query = searchInput.value.trim().toLowerCase();
     let visibleCount = 0;
 
@@ -147,7 +147,7 @@ if (preloader) {
     preloader.classList.add('preloader--hidden');
 
     // После fade-out элемент больше не нужен в DOM.
-    // При prefers-reduced-motion transition отключён и transitionend не наступит — удаляем сразу.
+    // При prefers-reduced-motion transition отключен и transitionend не наступит — удаляем сразу.
     if (parseFloat(getComputedStyle(preloader).transitionDuration) > 0) {
       preloader.addEventListener('transitionend', () => preloader.remove(), { once: true });
     } else {
@@ -177,7 +177,7 @@ if (preloader) {
 const CATEGORIES_URL = 'api/categories.php';
 
 /*
-  Загрузка категорий. Функция асинхронная: await ждёт ответ сервера,
+  Загрузка категорий. Функция асинхронная: await ждет ответ сервера,
   не блокируя страницу. Результат — массив объектов категорий.
 */
 const fetchCategories = async () => {
@@ -256,7 +256,7 @@ if (categoriesList && categoriesStatus && categoriesRetry && categoryTemplate) {
   Браузер уже знает правила полей из HTML-атрибутов (required, type="email", minlength, pattern, min/max)
   и записывает результат проверки в field.validity. Формы помечены novalidate:
   стандартные всплывающие подсказки отключены, а текст ошибки мы показываем сами — рядом с полем.
-  Клиентская проверка помогает пользователю, но не защищает данные: сервер обязан проверить всё заново.
+  Клиентская проверка помогает пользователю, но не защищает данные: сервер обязан проверить все заново.
 */
 // Склонение слова после числа: 1 символ, 3 символа, 8 символов.
 const pluralize = (count, [one, few, many]) => {
@@ -356,7 +356,7 @@ const validateForm = (form) => {
   const checkedGroups = new Set();
 
   Array.from(form.elements).forEach((field) => {
-    // willValidate = false у кнопок, fieldset и отключённых полей.
+    // willValidate = false у кнопок, fieldset и отключенных полей.
     if (!field.willValidate) {
       return;
     }
@@ -448,9 +448,91 @@ const enableLiveValidation = (form) => {
 /*
   Запомненный логин хранится в localStorage: строка по ключу, только в этом браузере,
   видна в DevTools → Application → Local Storage. Это удобство, а не вход в аккаунт:
-  пароли, токены и другие секреты в localStorage не кладём.
-  Доступ к хранилищу может быть запрещён настройками браузера, поэтому обращения обёрнуты в try/catch.
+  пароли, токены и другие секреты в localStorage не кладем.
+  Доступ к хранилищу может быть запрещен настройками браузера, поэтому обращения обернуты в try/catch.
 */
+
+// Лекция 8. Состояние интерфейса не дает прав: PHP проверяет сессию заново.
+const authState = { user: null, csrfToken: '' };
+const authAccount = document.querySelector('[data-auth-account]');
+const authName = document.querySelector('[data-auth-name]');
+const authLogout = document.querySelector('[data-logout]');
+const renderAuth = () => {
+  const label = document.querySelector('[data-auth-status]');
+  const signedIn = Boolean(authState.user);
+  if (label) label.textContent = signedIn ? 'Вы вошли.' : 'Вы не вошли. Чтение доступно всем, добавление — после входа.';
+  if (authName) {
+    authName.textContent = authState.user?.name ?? '';
+    authName.title = authName.textContent;
+  }
+  if (authAccount) authAccount.hidden = !signedIn;
+  document.querySelectorAll('[data-auth-open]').forEach((button) => { button.hidden = signedIn; });
+};
+const loadSession = async () => {
+  const response = await fetch('api/session.php', { credentials: 'same-origin', cache: 'no-store' });
+  if (!response.ok) throw new Error('Не удалось проверить сессию');
+  const data = await response.json();
+  authState.user = data.user;
+  authState.csrfToken = data.csrfToken;
+  renderAuth();
+};
+
+let pendingSession = null;
+const refreshSession = () => {
+  // Форма может понадобиться до завершения первого запроса сессии.
+  pendingSession ??= loadSession().finally(() => { pendingSession = null; });
+  return pendingSession;
+};
+const submitAuth = async (form, input) => {
+  if (form.dataset.sending === 'true') return false;
+  const status = form.querySelector('[data-form-status]');
+  const button = form.querySelector('[type="submit"]');
+  form.dataset.sending = 'true'; if (button) button.disabled = true;
+  clearFormMessages(form); status.textContent = 'Отправляем…';
+  try {
+    if (!authState.csrfToken) await refreshSession();
+    const response = await fetch(form.action, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': authState.csrfToken },
+      body: JSON.stringify(input),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      status.textContent = data.error || 'Не удалось выполнить действие';
+      if (data.errors) showServerErrors(form, data.errors)?.focus();
+      if (response.status === 403) await refreshSession();
+      return false;
+    }
+    if (data.user) { authState.user = data.user; authState.csrfToken = data.csrfToken; renderAuth(); }
+    status.textContent = data.message || 'Вход выполнен'; return true;
+  } catch { status.textContent = 'Сервер недоступен. Поля оставлены на месте.'; return false; }
+  finally { delete form.dataset.sending; if (button) button.disabled = false; }
+};
+authLogout?.addEventListener('click', async (event) => {
+  const button = event.currentTarget; button.disabled = true;
+  try {
+    const response = await fetch('api/logout.php', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': authState.csrfToken } });
+    if (response.status === 403) {
+      await refreshSession();
+      if (authState.user) {
+        document.querySelector('[data-auth-status]').textContent = 'Сессия обновилась. Повторите выход.';
+        return;
+      }
+    } else {
+      if (!response.ok) throw new Error();
+      authState.user = null;
+      authState.csrfToken = '';
+      renderAuth();
+    }
+    document.querySelector('[data-auth-open="login"]')?.focus();
+  } catch { const label = document.querySelector('[data-auth-status]'); if (label) label.textContent = 'Не удалось выйти. Обновите страницу и повторите.'; }
+  finally { button.disabled = false; }
+});
+refreshSession().catch(() => {
+  const label = document.querySelector('[data-auth-status]');
+  if (label) label.textContent = 'Проверка входа недоступна. Проверьте запуск PHP и базы.';
+});
+
 const SAVED_LOGIN_KEY = 'recipes:login';
 
 const readSavedLogin = () => {
@@ -486,7 +568,7 @@ if (authDialog && authOpenButtons.length > 0) {
   const registerForm = authDialog.querySelector('[data-register-form]');
   const closeButton = authDialog.querySelector('[data-auth-close]');
 
-  // Показывает одну панель (вход или регистрация) и связывает заголовок окна с её заголовком.
+  // Показывает одну панель (вход или регистрация) и связывает заголовок окна с ее заголовком.
   const showAuthPanel = (name) => {
     panels.forEach((panel) => {
       panel.hidden = panel.dataset.authPanel !== name;
@@ -502,7 +584,7 @@ if (authDialog && authOpenButtons.length > 0) {
     });
   };
 
-  // Если логин сохранён, подставляем его и оставляем отмеченным флажок «Запомнить».
+  // Если логин сохранен, подставляем его и оставляем отмеченным флажок «Запомнить».
   const fillSavedLogin = () => {
     const savedLogin = readSavedLogin();
 
@@ -528,7 +610,7 @@ if (authDialog && authOpenButtons.length > 0) {
     closeButton.addEventListener('click', () => authDialog.close());
   }
 
-  // Клик по затемнённой подложке: target — сам <dialog>, а не его содержимое.
+  // Клик по затемненной подложке: target — сам <dialog>, а не его содержимое.
   authDialog.addEventListener('click', (event) => {
     if (event.target === authDialog) {
       authDialog.close();
@@ -548,27 +630,18 @@ if (authDialog && authOpenButtons.length > 0) {
   if (loginForm) {
     enableLiveValidation(loginForm);
 
-    loginForm.addEventListener('submit', (event) => {
-      // Без сервера отправка перезагрузила бы страницу, поэтому отменяем её.
+    loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-
-      const status = loginForm.querySelector('[data-form-status]');
       const firstInvalid = validateForm(loginForm);
-
-      if (firstInvalid) {
-        status.textContent = '';
-        firstInvalid.focus();
-        return;
-      }
-
-      // Флажок отмечен — запоминаем логин, снят — удаляем ранее сохранённый.
+      if (firstInvalid) { firstInvalid.focus(); return; }
       const { login, remember, password } = loginForm.elements;
-      const isSaved = saveLogin(remember.checked ? login.value.trim() : null);
-      const loginNote = remember.checked && isSaved ? ' Логин запомнен в этом браузере.' : '';
-
-      // Пароль не храним и не показываем: после проверки формы поле очищается.
-      password.value = '';
-      status.textContent = `Форма заполнена верно.${loginNote} Логин и пароль проверит сервер — его подключим на следующем занятии.`;
+      const ok = await submitAuth(loginForm, { login: login.value.trim(), password: password.value });
+      if (ok) {
+        saveLogin(remember.checked ? login.value.trim() : null);
+        password.value = '';
+        authDialog.close();
+        authLogout?.focus();
+      }
     });
   }
 
@@ -576,7 +649,7 @@ if (authDialog && authOpenButtons.length > 0) {
     const password = registerForm.elements.password;
     const passwordRepeat = registerForm.elements.passwordRepeat;
 
-    // Совпадение паролей нельзя описать атрибутом, поэтому задаём ошибку через setCustomValidity().
+    // Совпадение паролей нельзя описать атрибутом, поэтому задаем ошибку через setCustomValidity().
     const checkPasswordsMatch = () => {
       const isMismatch = passwordRepeat.value !== '' && passwordRepeat.value !== password.value;
       passwordRepeat.setCustomValidity(isMismatch ? 'Пароли не совпадают' : '');
@@ -606,24 +679,12 @@ if (authDialog && authOpenButtons.length > 0) {
 
     enableLiveValidation(registerForm);
 
-    registerForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-
-      checkPasswordsMatch();
-      checkNameNotBlank();
-
-      const status = registerForm.querySelector('[data-form-status]');
+    registerForm.addEventListener('submit', async (event) => {
+      event.preventDefault(); checkPasswordsMatch(); checkNameNotBlank();
       const firstInvalid = validateForm(registerForm);
-
-      if (firstInvalid) {
-        status.textContent = '';
-        firstInvalid.focus();
-        return;
-      }
-
-      password.value = '';
-      passwordRepeat.value = '';
-      status.textContent = 'Форма заполнена верно. Создавать аккаунт будет сервер — его подключим на следующем занятии.';
+      if (firstInvalid) { firstInvalid.focus(); return; }
+      const input = Object.fromEntries(new FormData(registerForm));
+      if (await submitAuth(registerForm, input)) { password.value = ''; passwordRepeat.value = ''; }
     });
   }
 }
@@ -736,7 +797,7 @@ if (recipeForm && recipePreview && recipeJson) {
     .map((line) => line.trim())
     .filter((line) => line !== '');
 
-  // Правила, которых нет в HTML-атрибутах, задаём через setCustomValidity().
+  // Правила, которых нет в HTML-атрибутах, задаем через setCustomValidity().
   const checkCustomRules = () => {
     const isBlankTitle = title.value !== '' && title.value.trim() === '';
     title.setCustomValidity(isBlankTitle ? 'Название не может состоять из пробелов' : '');
@@ -772,7 +833,8 @@ if (recipeForm && recipePreview && recipeJson) {
   const saveRecipe = async (recipe) => {
     const response = await fetch(recipeForm.action, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': authState.csrfToken },
+      credentials: 'same-origin',
       body: JSON.stringify(recipe),
     });
 
@@ -821,6 +883,9 @@ if (recipeForm && recipePreview && recipeJson) {
         recipePreview.hidden = false;
         status.textContent = `Рецепт «${data.title}» сохранен`;
         loadRecentRecipes();
+      } else if (code === 401 || code === 403) {
+        status.textContent = code === 401 ? 'Войдите, затем повторите сохранение. Данные на месте.' : 'Сессия обновилась. Повторите сохранение. Данные на месте.';
+        await refreshSession();
       } else if (code === 422 && data && data.errors) {
         // Браузерную проверку прошли, но сервер нашел ошибки: показываем их у полей.
         recipePreview.hidden = true;
