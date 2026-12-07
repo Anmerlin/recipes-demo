@@ -188,14 +188,14 @@ function validate_recipe(PDO $pdo, array $input): array
 }
 
 // Сохраняет проверенный рецепт и возвращает его id.
-function insert_recipe(PDO $pdo, array $recipe): int
+function insert_recipe(PDO $pdo, array $recipe, int $userId): int
 {
     $statement = $pdo->prepare(
-        'INSERT INTO recipes (category_id, title, cooking_time, difficulty, ingredients)
-         VALUES (:category_id, :title, :cooking_time, :difficulty, :ingredients)'
+        'INSERT INTO recipes (category_id, title, cooking_time, difficulty, ingredients, user_id)
+         VALUES (:category_id, :title, :cooking_time, :difficulty, :ingredients, :user_id)'
     );
 
-    $statement->execute($recipe);
+    $statement->execute(['user_id' => $userId] + $recipe);
 
     return (int) $pdo->lastInsertId();
 }

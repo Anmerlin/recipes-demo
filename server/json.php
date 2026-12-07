@@ -57,13 +57,13 @@ function read_json_body(): array
         send_error(415, 'Ожидается тело запроса в формате JSON (Content-Type: application/json)');
     }
 
-    $data = json_decode((string) file_get_contents('php://input'), true);
+    $data = json_decode((string) file_get_contents('php://input'));
 
-    if (!is_array($data)) {
+    if (!is_object($data)) {
         send_error(400, 'Тело запроса — не JSON-объект');
     }
 
-    return $data;
+    return (array) $data;
 }
 
 // Последняя линия: любое необработанное исключение (нет config.php, база недоступна, ошибка SQL)
@@ -71,19 +71,7 @@ function read_json_body(): array
 set_exception_handler(function (Throwable $error): void {
     error_log('[recipes api] ' . $error->getMessage());
 
-    $debug = false;
-
-    try {
-        $debug = (bool) (load_config()['debug'] ?? false);
-    } catch (Throwable $configError) {
-        // Без настроек отладочные подробности не показываем.
-    }
-
     $body = ['error' => 'Ошибка на сервере. Попробуйте позже'];
-
-    if ($debug) {
-        $body['debug'] = $error->getMessage();
-    }
 
     send_json(500, $body);
 });
