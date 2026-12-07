@@ -454,12 +454,19 @@ const enableLiveValidation = (form) => {
 
 // Лекция 8. Состояние интерфейса не дает прав: PHP проверяет сессию заново.
 const authState = { user: null, csrfToken: '' };
+const authAccount = document.querySelector('[data-auth-account]');
+const authName = document.querySelector('[data-auth-name]');
+const authLogout = document.querySelector('[data-logout]');
 const renderAuth = () => {
   const label = document.querySelector('[data-auth-status]');
-  const logout = document.querySelector('[data-logout]');
-  if (label) label.textContent = authState.user ? `Вы вошли: ${authState.user.name}` : 'Вы не вошли. Чтение доступно всем, добавление — после входа.';
-  if (logout) logout.hidden = !authState.user;
-  document.querySelectorAll('[data-auth-open]').forEach((button) => { button.hidden = Boolean(authState.user); });
+  const signedIn = Boolean(authState.user);
+  if (label) label.textContent = signedIn ? 'Вы вошли.' : 'Вы не вошли. Чтение доступно всем, добавление — после входа.';
+  if (authName) {
+    authName.textContent = authState.user?.name ?? '';
+    authName.title = authName.textContent;
+  }
+  if (authAccount) authAccount.hidden = !signedIn;
+  document.querySelectorAll('[data-auth-open]').forEach((button) => { button.hidden = signedIn; });
 };
 const loadSession = async () => {
   const response = await fetch('api/session.php', { credentials: 'same-origin', cache: 'no-store' });
@@ -501,7 +508,7 @@ const submitAuth = async (form, input) => {
   } catch { status.textContent = 'Сервер недоступен. Поля оставлены на месте.'; return false; }
   finally { delete form.dataset.sending; if (button) button.disabled = false; }
 };
-document.querySelector('[data-logout]')?.addEventListener('click', async (event) => {
+authLogout?.addEventListener('click', async (event) => {
   const button = event.currentTarget; button.disabled = true;
   try {
     const response = await fetch('api/logout.php', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': authState.csrfToken } });
@@ -629,7 +636,12 @@ if (authDialog && authOpenButtons.length > 0) {
       if (firstInvalid) { firstInvalid.focus(); return; }
       const { login, remember, password } = loginForm.elements;
       const ok = await submitAuth(loginForm, { login: login.value.trim(), password: password.value });
-      if (ok) { saveLogin(remember.checked ? login.value.trim() : null); password.value = ''; authDialog.close(); }
+      if (ok) {
+        saveLogin(remember.checked ? login.value.trim() : null);
+        password.value = '';
+        authDialog.close();
+        authLogout?.focus();
+      }
     });
   }
 
